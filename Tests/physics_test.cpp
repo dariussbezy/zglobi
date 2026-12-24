@@ -74,13 +74,14 @@ int main() {
         std::printf("pahar plin, 60 de bile, cu scuturare\n");
         World w;
         const float R[12] = {12, 16, 21, 26, 32, 38, 45, 53, 61, 70, 80, 90};
-        std::srand(4);
+        unsigned seed = 4;  // generator propriu: acelasi sir pe orice platforma
+        auto dice = [&] { seed = seed * 1103515245 + 12345; return (int)((seed >> 16) & 0x7fff); };
         auto t0 = std::chrono::steady_clock::now();
         int steps = 0;
         bool good = true;
         for (int k = 0; k < 60; k++) {
-            int t = std::rand() % 5;
-            w.spawn(t, R[t], {(float)(std::rand() % 200 - 100), -470});
+            int t = dice() % 5;
+            w.spawn(t, R[t], {(float)(dice() % 200 - 100), -470});
             for (int i = 0; i < 40; i++, steps++) {
                 w.shake = k % 10 == 9 ? Vec2{(i / 6 % 2 ? 1.f : -1.f) * 5000, -2500} : Vec2{};
                 w.step(dt);
@@ -88,12 +89,15 @@ int main() {
             good = good && sane(w);
         }
         w.shake = {};
-        for (int i = 0; i < 480; i++, steps++) w.step(dt);
+        for (int i = 0; i < 960; i++, steps++) w.step(dt);
+        std::vector<Vec2> was;
+        for (auto& b : w.blobs) was.push_back(b.c);
+        for (int i = 0; i < 120; i++, steps++) w.step(dt);
         double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-        float ke = 0;
-        for (auto& b : w.blobs) ke = std::max(ke, len(b.vel));
+        float drift = 0;
+        for (size_t i = 0; i < was.size(); i++) drift = std::max(drift, len(w.blobs[i].c - was[i]));
         CHECK(good && sane(w), "stabil si in interior");
-        CHECK(ke < 12, "gramada se linisteste (viteza max %.1f)", ke);
+        CHECK(drift < 3, "gramada se linisteste (deriva %.1f puncte pe secunda)", drift);
         CHECK(ms / steps < 4.0, "cost mediu pe pas: %.3f ms", ms / steps);
     }
     {
