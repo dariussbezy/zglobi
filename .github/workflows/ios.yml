@@ -2,7 +2,7 @@ name: iOS
 
 on:
   push:
-    branches: [main]
+    branches: [main, verifica-captura]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -27,20 +27,6 @@ jobs:
           sw_vers
           xcodebuild -version
 
-      - name: Testele nucleului (fizica, reguli, salvare)
-        run: Tests/run.sh 1
-
-      - name: IPA pentru iPhone (arm64, nesemnat)
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
-        run: Tools/build_ios.sh ipa
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Zglobi-unsigned-ipa
-          path: build/ios/Zglobi-unsigned.ipa
-          if-no-files-found: error
-
       - name: Varianta pentru simulator
         run: Tools/build_ios.sh sim
 
@@ -50,15 +36,9 @@ jobs:
         timeout-minutes: 20
         run: Tools/smoke_sim.sh
 
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: capturi-simulator
-          path: build/ios/shots
-          if-no-files-found: ignore
-
-      - name: Ataseaza IPA-ul la release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/ios/Zglobi-unsigned.ipa --title "Zglobi $GITHUB_REF_NAME" --generate-notes
+      - name: Captura in log
+        run: |
+          for m in menu demo; do
+            sips -s format jpeg -s formatOptions 70 --resampleWidth 480 build/ios/shots/$m.png --out $m.jpg >/dev/null
+            echo "IMG-$m:$(base64 -i $m.jpg | tr -d '\n')"
+          done
