@@ -435,6 +435,7 @@ void Game::merge(const Contact& c) {
     std::string label = "+" + num(pts);
     popups.push_back({at, label, 0, 20.0f + std::min(t, 10) * 1.6f, mix(tierDeep(std::min(t, kTiers - 1)), hex(0x1B2550), 0.2f)});
     if (combo >= 3) popups.push_back({at + Vec2{0, -30}, T("serie ×", "combo ×") + std::to_string((int)combo), 0, 18, hex(0xE0447C)});
+    dirty = true;
     addTurbo(0.020f + 0.006f * t + 0.008f * (combo - 1));
     sfx(kSfxMerge, (float)t, combo - 1);
     haptic(t < 4 ? ZG_HAPTIC_LIGHT : t < 7 ? ZG_HAPTIC_MEDIUM : ZG_HAPTIC_HEAVY, 55 + t * 4);
