@@ -1,0 +1,64 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compilare pe Mac Intel
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    permissions:
+      contents: write   # doar pentru atasarea IPA-ului la un tag v*
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verifica masina
+        run: |
+          test "$(uname -m)" = x86_64
+          sw_vers
+          xcodebuild -version
+
+      - name: Testele nucleului (fizica, reguli, salvare)
+        run: Tests/run.sh 1
+
+      - name: IPA pentru iPhone (arm64, nesemnat)
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: Tools/build_ios.sh ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Zglobi-unsigned-ipa
+          path: build/ios/Zglobi-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Varianta pentru simulator
+        run: Tools/build_ios.sh sim
+
+      - name: Porneste jocul in simulatorul iPhone 15 Pro
+        id: smoke
+        continue-on-error: true   # simulatorul de pe runnerele Intel mai are zile proaste
+        timeout-minutes: 20
+        run: Tools/smoke_sim.sh
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturi-simulator
+          path: build/ios/shots
+          if-no-files-found: ignore
+
+      - name: Ataseaza IPA-ul la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/ios/Zglobi-unsigned.ipa --title "Zglobi $GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Zglobi</title>
+<meta name="claude:search" content="Zglobi, un joc cu bile de jeleu care se unesc. Trage ca să țintești, dă drumul bilei în pahar, iar două la fel devin una mai mare. Asemănător cu Suika sau jocul pepenelui, cu fizică soft-body, abilități și mod Turbo. Previzualizarea web a aplicației pentru iPhone.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#232c5e;overflow:hidden;overscroll-behavior:none}
+canvas{display:block;margin:0 auto;touch-action:none;-webkit-user-select:none;user-select:none}
+#e{position:fixed;inset:0;display:none;place-items:center;color:#fff;font:17px/1.5 system-ui;padding:32px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Zglobi, joc cu bile de jeleu"></canvas>
+<div id="e">Browserul nu a putut porni jocul (are nevoie de WebGL 2 și WebAssembly).</div>
+<script id="wasm" type="application/octet-stream">@@WASM@@</script>
+<script>
+(async()=>{
+const cv=document.getElementById('c');
+const fail=e=>{console.error(e);document.getElementById('e').style.display='grid'};
+try{
+const bin=Uint8Array.from(atob(document.getElementById('wasm').textContent.trim()),c=>c.charCodeAt(0));
+let X,mem=()=>X.memory.buffer;
+const zero=()=>0;
+const wasi={fd_write(fd,p,n,out){const d=new DataView(mem());let t=0;for(let i=0;i<n;i++)t+=d.getUint32(p+i*8+4,true);d.setUint32(out,t,true);return 0},
+ environ_sizes_get(a,b){const d=new DataView(mem());d.setUint32(a,0,true);d.setUint32(b,0,true);return 0},proc_exit(){throw Error('exit')},
+ random_get(p,n){crypto.getRandomValues(new Uint8Array(mem(),p,n));return 0}};
+const mod=await WebAssembly.compile(bin),imp={};
+for(const i of WebAssembly.Module.imports(mod))(imp[i.module]??={})[i.name]=wasi[i.name]||zero;
+X=(await WebAssembly.instantiate(mod,imp)).exports;
+X._initialize?.();
+const cstr=p=>{const b=new Uint8Array(mem());let e=p;while(b[e])e++;return new TextDecoder().decode(b.slice(p,e))};
+const g=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:!!window.zgTest});
+if(!g)throw Error('webgl2');
+const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o));return o};
+const P=g.createProgram();
+g.attachShader(P,sh(g.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec2 p;layout(location=1) in vec2 t;layout(location=2) in vec4 q;layout(location=3) in float m;layout(location=4) in vec4 c;layout(location=5) in vec4 k;
+uniform vec2 view;out vec2 uv;flat out vec4 prm;flat out float mode;out vec4 c1;out vec4 c2;
+void main(){uv=t;prm=q;mode=m;c1=c;c2=k;gl_Position=vec4(p.x/view.x*2.-1.,1.-p.y/view.y*2.,0.,1.);}`));
+g.attachShader(P,sh(g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+#define zg_atan2 atan
+in vec2 uv;flat in vec4 prm;flat in float mode;in vec4 c1;in vec4 c2;uniform sampler2D atlas;out vec4 o;
+`+cstr(X.zg_shader_common())+`
+void main(){float tx=texture(atlas,uv).r;o=zg_shade(uv,c1,c2,prm,mode,tx);}`));
+g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS))throw Error(g.getProgramInfoLog(P));
+g.useProgram(P);
+const vb=g.createBuffer(),ib=g.createBuffer();
+g.bindBuffer(g.ARRAY_BUFFER,vb);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);
+[[0,2,g.FLOAT,0,0],[1,2,g.FLOAT,0,8],[2,4,g.FLOAT,0,16],[3,1,g.FLOAT,0,32],[4,4,g.UNSIGNED_BYTE,1,36],[5,4,g.UNSIGNED_BYTE,1,40]].forEach(([l,n,t,z,o])=>{g.enableVertexAttribArray(l);g.vertexAttribPointer(l,n,t,!!z,48,o)});
+g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+const tmp=X.malloc(65536),ap=X.zg_atlas(tmp,tmp+4),dv=new DataView(mem()),aw=dv.getInt32(tmp,true),ah=dv.getInt32(tmp+4,true);
+g.bindTexture(g.TEXTURE_2D,g.createTexture());g.pixelStorei(g.UNPACK_ALIGNMENT,1);
+g.texImage2D(g.TEXTURE_2D,0,g.R8,aw,ah,0,g.RED,g.UNSIGNED_BYTE,new Uint8Array(mem(),ap,aw*ah));
+for(const k of[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.LINEAR);
+for(const k of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
+const view=g.getUniformLocation(P,'view');
+const T=window.zgTest||{};
+X.zg_init(T.seed||(Math.random()*4e9>>>0)||1,/^ro/i.test(T.lang||navigator.language)?0:1);
+try{const s=!T.seed&&localStorage.getItem('zglobi');if(s){const b=new TextEncoder().encode(s);new Uint8Array(mem()).set(b,tmp);X.zg_load(tmp,b.length)}}catch{}
+let W=0,H=0;
+const size=()=>{H=innerHeight;W=T.wide?innerWidth:Math.min(innerWidth,Math.max(320,H*0.62));const d=Math.min(devicePixelRatio||1,3);cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.width=W+'px';cv.style.height=H+'px';g.viewport(0,0,cv.width,cv.height);X.zg_resize(W,H,T.top??8,T.bottom??10)};
+addEventListener('resize',size);size();
+const save=()=>{if(T.seed)return;const n=X.zg_save(tmp,65536);if(n)try{localStorage.setItem('zglobi',new TextDecoder().decode(new Uint8Array(mem(),tmp,n)))}catch{}};
+let ac;
+const audio=()=>{if(ac||T.seed){ac?.state!=='running'&&ac?.resume?.();return}
+ try{ac=new(window.AudioContext||webkitAudioContext)();const n=ac.createScriptProcessor(1024,0,1),b=X.malloc(4096);
+ n.onaudioprocess=e=>{X.zg_audio(b,1024,ac.sampleRate);e.outputBuffer.getChannelData(0).set(new Float32Array(mem(),b,1024))};n.connect(ac.destination);ac.resume()}catch(e){console.warn(e)}};
+let id=null;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{cv.setPointerCapture(id)}catch{}audio();X.zg_touch(0,...at(e));e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===id)X.zg_touch(1,...at(e))});
+cv.addEventListener('pointerup',e=>{if(e.pointerId===id){id=null;audio();X.zg_touch(2,...at(e))}});
+cv.addEventListener('pointercancel',e=>{if(e.pointerId===id){id=null;X.zg_touch(3,0,0)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){X.zg_pause();save();ac?.suspend?.()}else ac?.resume?.()});
+const draw=()=>{X.zg_draw();const b=mem();
+ g.bufferData(g.ARRAY_BUFFER,new Uint8Array(b,X.zg_vertices(),X.zg_vertex_count()*48),g.STREAM_DRAW);
+ g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint8Array(b,X.zg_indices(),X.zg_index_count()*4),g.STREAM_DRAW);
+ g.uniform2f(view,W,H);g.drawElements(g.TRIANGLES,X.zg_index_count(),g.UNSIGNED_INT,0)};
+window.zg={X,draw,run(s){for(let i=0;i<s*120;i++)X.zg_update(1/120)}};
+if(T.seed)return;
+let last=performance.now();
+const loop=now=>{X.zg_update(Math.min((now-last)/1000,.1));last=now;while(X.zg_poll_haptic()>=0);if(X.zg_take_dirty())save();draw();requestAnimationFrame(loop)};
+requestAnimationFrame(loop);
+}catch(e){fail(e)}
+})();
+</script>
+</body>
+</html>

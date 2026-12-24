@@ -1,0 +1,6 @@
+build/
+DerivedData/
+xcuserdata/
+.DS_Store
+*.ipa
+Web/zglobi.html
