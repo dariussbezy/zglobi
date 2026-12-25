@@ -37,8 +37,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Zglobi-unsigned-ipa
           path: build/ios/Zglobi-unsigned.ipa
+          archive: false            # se descarca direct .ipa-ul, fara zip in jurul lui
           if-no-files-found: error
 
       - name: Varianta pentru simulator

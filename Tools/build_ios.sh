@@ -23,7 +23,9 @@ case "${1:-}" in
     rm -rf "$OUT/Payload" "$OUT/Zglobi-unsigned.ipa" && mkdir -p "$OUT/Payload"
     cp -R "$APP" "$OUT/Payload/"
     (cd "$OUT" && zip -qry Zglobi-unsigned.ipa Payload && rm -rf Payload)
+    unzip -tq "$OUT/Zglobi-unsigned.ipa"
     ls -la "$OUT/Zglobi-unsigned.ipa"
+    shasum -a 256 "$OUT/Zglobi-unsigned.ipa"
     ;;
   *) echo "foloseste: $0 sim | ipa"; exit 2 ;;
 esac
