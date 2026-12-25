@@ -16,7 +16,7 @@ Merge pe orice iPhone cu iOS 16 sau mai nou. Nu are reclame, cont sau conexiune 
 ## Compilare pe GitHub Actions
 
 Workflow-ul `.github/workflows/ios.yml` rulează pe `macos-26-intel` la fiecare push pe `main`, sau manual din fila Actions.
-Rezultatul e artefactul **Zglobi-unsigned.ipa**, care se descarcă direct, fără zip. Un tag `v1.0` îl pune și într-un release, ca `Zglobi.ipa`, cu link direct.
+Rezultatul e artefactul **Zglobi-unsigned.ipa**, care se descarcă direct, fără zip. Pentru un release cu link direct (`Zglobi.ipa`): Actions, iOS, **Run workflow**, scrii versiunea și confirmi.
 
 IPA-ul nu e semnat, iar iPhone-ul acceptă doar aplicații semnate. Variante:
 
