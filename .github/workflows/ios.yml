@@ -41,6 +41,21 @@ jobs:
           archive: false            # se descarca direct .ipa-ul, fara zip in jurul lui
           if-no-files-found: error
 
+      - name: Publica IPA-ul in release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/ios/Zglobi-unsigned.ipa Zglobi.ipa
+          gh release create "$GITHUB_REF_NAME" Zglobi.ipa --title "Zglobi $GITHUB_REF_NAME" \
+            --notes "IPA nesemnat pentru iPhone, iOS 16 sau mai nou. In Feather: Library, +, Import from URL."
+          # Descarca fisierul ca orice vizitator si verifica sa fie identic.
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Zglobi.ipa"
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o descarcat.ipa "$URL"
+          cmp Zglobi.ipa descarcat.ipa
+          unzip -tq descarcat.ipa
+          echo "verificat: $URL ($(stat -f %z descarcat.ipa) octeti)"
+
       - name: Varianta pentru simulator
         run: Tools/build_ios.sh sim
 
@@ -56,9 +71,3 @@ jobs:
           name: capturi-simulator
           path: build/ios/shots
           if-no-files-found: ignore
-
-      - name: Ataseaza IPA-ul la release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/ios/Zglobi-unsigned.ipa --title "Zglobi $GITHUB_REF_NAME" --generate-notes

@@ -16,10 +16,11 @@ Merge pe orice iPhone cu iOS 16 sau mai nou. Nu are reclame, cont sau conexiune 
 ## Compilare pe GitHub Actions
 
 Workflow-ul `.github/workflows/ios.yml` rulează pe `macos-26-intel` la fiecare push pe `main`, sau manual din fila Actions.
-Rezultatul e artefactul **Zglobi-unsigned.ipa**, care se descarcă direct, fără zip. Un tag `v1.0` îl pune și într-un release.
+Rezultatul e artefactul **Zglobi-unsigned.ipa**, care se descarcă direct, fără zip. Un tag `v1.0` îl pune și într-un release, ca `Zglobi.ipa`, cu link direct.
 
 IPA-ul nu e semnat, iar iPhone-ul acceptă doar aplicații semnate. Variante:
 
+- **Feather**: Library, +, Import from URL, cu linkul din release; are nevoie de certificatul tău
 - **Sideloadly** sau **AltStore**, cu un Apple ID gratuit: semnează la instalare; se reînnoiește la 7 zile
 - **Xcode** pe un Mac: deschide `Zglobi.xcodeproj`, alege echipa ta la Signing, apasă Run
 - **cont Apple Developer**: valabil un an, plus TestFlight
